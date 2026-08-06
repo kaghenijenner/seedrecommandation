@@ -54,6 +54,7 @@ Running the pipeline creates:
 - `reports/evaluation_metrics.json` (model comparison, calibration, ranking@{3,5}+MRR, grouped/spatial-temporal validation)
 - `reports/sample_recommendations.csv`
 - `reports/feature_importance.csv` and `reports/shap_global_summary.png` (global SHAP)
+- `reports/suitability_heatmap.png` (mean suitability by farming zone and farmer resource level)
 - `reports/fairness_resource_level.csv`, `reports/fairness_zone.csv`
 - `reports/explanation_report.md` (layered farmer / extension / SHAP+LIME example)
 

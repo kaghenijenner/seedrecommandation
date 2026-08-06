@@ -14,6 +14,7 @@ from .explain import lime_explanation, save_shap_summary_figure, shap_summary, t
 from .model import save_model, train_best_model
 from .recommend import rank_recommendations
 from .validation import all_grouped_metrics
+from .visualize import save_suitability_heatmap
 
 
 def _write_explanation_report(path, sample, technical, lime_items) -> None:
@@ -89,7 +90,9 @@ def main() -> None:
     with open(REPORTS_DIR / "evaluation_metrics.json", "w", encoding="utf-8") as fh:
         json.dump(metrics, fh, indent=2)
 
-    group_summary(modelling_df).to_csv(REPORTS_DIR / "group_summary.csv", index=False)
+    grouped = group_summary(modelling_df)
+    grouped.to_csv(REPORTS_DIR / "group_summary.csv", index=False)
+    save_suitability_heatmap(grouped, REPORTS_DIR / "suitability_heatmap.png")
     fairness_summary(recommendations_ctx, "resource_level", k=3).to_csv(REPORTS_DIR / "fairness_resource_level.csv", index=False)
     fairness_summary(recommendations_ctx, "agro_ecological_zone", k=3).to_csv(REPORTS_DIR / "fairness_zone.csv", index=False)
 
