@@ -1,0 +1,91 @@
+{
+  "dataset": {
+    "rows": 8256,
+    "columns": 94,
+    "cases": 563,
+    "districts": 80,
+    "zones": 4,
+    "seasons": 2,
+    "crops": 4,
+    "varieties": 57,
+    "positive_rate": 0.39280523255813954
+  },
+  "grain": {
+    "expected_key": [
+      "case_id",
+      "variety_id"
+    ],
+    "duplicate_key_rows": 0,
+    "rows_per_case_min": 11,
+    "rows_per_case_median": 15.0,
+    "rows_per_case_max": 20
+  },
+  "leakage": {
+    "direct_target_columns_in_features": [],
+    "excluded_identifiers": [
+      "case_id",
+      "district",
+      "season",
+      "variety_id",
+      "variety_name"
+    ],
+    "mean_case_overlap_in_ordinary_row_cv": 1.0,
+    "case_overlap_by_fold": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "risk": "high",
+    "mitigation": "Use case-grouped folds for tuning/model comparison and grouped district/zone/season folds for generalization."
+  },
+  "coverage": {
+    "eligible_cases": 224,
+    "eligible_case_rate": 0.3978685612788632,
+    "single_class_districts": 11,
+    "high_missing_feature_rates": {
+      "farm_size_acres": 1.0,
+      "isda_potassium_extractable_0_20_ppm": 0.887718023255814,
+      "isda_potassium_extractable_20_50_ppm": 0.887718023255814,
+      "isda_phosphorous_extractable_0_20_ppm": 0.887718023255814,
+      "isda_phosphorous_extractable_20_50_ppm": 0.887718023255814,
+      "isda_magnesium_extractable_0_20_ppm": 0.887718023255814,
+      "isda_magnesium_extractable_20_50_ppm": 0.887718023255814,
+      "isda_aluminium_extractable_20_50_ppm": 0.887718023255814,
+      "isda_aluminium_extractable_0_20_ppm": 0.887718023255814,
+      "isda_carbon_organic_0_20_g_kg": 0.887718023255814,
+      "isda_carbon_organic_20_50_g_kg": 0.887718023255814,
+      "isda_nitrogen_total_20_50_g_kg": 0.887718023255814,
+      "isda_nitrogen_total_0_20_g_kg": 0.887718023255814,
+      "isda_ph_0_20": 0.887718023255814,
+      "isda_ph_20_50": 0.887718023255814,
+      "climate_t2m_max_mean_c": 0.8739098837209303,
+      "mean_temperature_c": 0.8739098837209303,
+      "climate_solar_radiation_mj_m2_day": 0.8739098837209303,
+      "climate_wind_speed_m_s": 0.8739098837209303,
+      "climate_surface_pressure_kpa": 0.8739098837209303,
+      "climate_annualized_rainfall_mm": 0.8739098837209303,
+      "climate_daily_rainfall_mean_mm": 0.8739098837209303,
+      "climate_relative_humidity_pct": 0.8739098837209303,
+      "climate_t2m_min_mean_c": 0.8739098837209303,
+      "ndvi": 0.8462936046511628
+    },
+    "positive_rate_by_crop": {
+      "maize": 0.3779874213836478,
+      "beans": 0.3924050632911392,
+      "groundnuts": 0.40131578947368424,
+      "rice": 0.425531914893617
+    },
+    "positive_rate_by_season": {
+      "2008_Second": 0.4550467513785663,
+      "2009_First": 0.3292533659730722
+    }
+  },
+  "label_governance": {
+    "label_type": "synthetic proxy",
+    "construction": "65% observed within-crop yield percentile plus 35% agronomic compatibility score",
+    "field_trial_outcomes_available": false,
+    "claim_limit": "Results establish prototype feasibility, not field effectiveness or causal yield improvement."
+  }
+}

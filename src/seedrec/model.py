@@ -11,14 +11,17 @@ from sklearn.calibration import CalibratedClassifierCV
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import ExtraTreesClassifier, HistGradientBoostingClassifier, RandomForestClassifier
 from sklearn.impute import SimpleImputer
+from sklearn.isotonic import IsotonicRegression
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, brier_score_loss, f1_score, precision_score, recall_score, roc_auc_score
-from sklearn.model_selection import RandomizedSearchCV, StratifiedKFold, cross_val_predict
+from sklearn.model_selection import GroupKFold, RandomizedSearchCV, StratifiedGroupKFold
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 from .config import MODELS_DIR, RANDOM_SEED
 from .data import feature_columns
+
+MAX_FEATURE_MISSING_RATE = 0.80
 
 
 @dataclass
@@ -33,15 +36,15 @@ def _xgboost_classifier(**overrides):
         from xgboost import XGBClassifier
 
         params = dict(
-            n_estimators=400,
-            max_depth=5,
+            n_estimators=300,
+            max_depth=3,
             learning_rate=0.05,
-            subsample=0.9,
+            subsample=0.8,
             colsample_bytree=0.8,
-            min_child_weight=2,
-            gamma=0.0,
-            reg_lambda=1.0,
-            reg_alpha=0.0,
+            min_child_weight=5,
+            gamma=0.1,
+            reg_lambda=5.0,
+            reg_alpha=0.1,
             eval_metric="logloss",
             tree_method="hist",
             random_state=RANDOM_SEED,
@@ -53,7 +56,7 @@ def _xgboost_classifier(**overrides):
 
 
 def build_preprocessor(df: pd.DataFrame) -> ColumnTransformer:
-    features = feature_columns()
+    features = [col for col in feature_columns() if float(df[col].isna().mean()) <= MAX_FEATURE_MISSING_RATE]
     categorical = [col for col in features if not is_numeric_dtype(df[col])]
     numeric = [col for col in features if col not in categorical]
     return ColumnTransformer(
@@ -67,10 +70,32 @@ def build_preprocessor(df: pd.DataFrame) -> ColumnTransformer:
 def candidate_models() -> dict:
     models = {
         "logistic_regression": LogisticRegression(max_iter=1000, class_weight="balanced", random_state=RANDOM_SEED),
-        "random_forest": RandomForestClassifier(n_estimators=200, max_depth=8, class_weight="balanced", random_state=RANDOM_SEED, n_jobs=-1),
-        "extra_trees": ExtraTreesClassifier(n_estimators=300, class_weight="balanced", random_state=RANDOM_SEED, n_jobs=-1),
+        "random_forest": RandomForestClassifier(
+            n_estimators=300,
+            max_depth=8,
+            min_samples_leaf=10,
+            max_features="sqrt",
+            class_weight="balanced",
+            random_state=RANDOM_SEED,
+            n_jobs=-1,
+        ),
+        "extra_trees": ExtraTreesClassifier(
+            n_estimators=300,
+            max_depth=10,
+            min_samples_leaf=5,
+            max_features="sqrt",
+            class_weight="balanced",
+            random_state=RANDOM_SEED,
+            n_jobs=-1,
+        ),
         "hist_gradient_boosting": HistGradientBoostingClassifier(
-            max_iter=400, learning_rate=0.06, l2_regularization=1.0, random_state=RANDOM_SEED
+            max_iter=300,
+            learning_rate=0.05,
+            max_leaf_nodes=15,
+            min_samples_leaf=30,
+            l2_regularization=5.0,
+            early_stopping=True,
+            random_state=RANDOM_SEED,
         ),
     }
     xgb = _xgboost_classifier()
@@ -79,32 +104,35 @@ def candidate_models() -> dict:
     return models
 
 
-def _tune_xgboost(preprocessor: ColumnTransformer, x: pd.DataFrame, y: pd.Series):
-    """Light randomized search so the proposal's hero model (XGBoost) is competitive."""
+def _tune_xgboost(preprocessor: ColumnTransformer, x: pd.DataFrame, y: pd.Series, groups: pd.Series):
+    """Tune XGBoost without placing rows from one farmer case in opposing folds."""
     base = _xgboost_classifier()
     if base is None:
         return None, {}
     pipe = Pipeline([("preprocess", clone(preprocessor)), ("model", base)])
     param_dist = {
-        "model__n_estimators": [300, 400, 600],
-        "model__max_depth": [5, 6, 8, 10],
-        "model__learning_rate": [0.05, 0.1, 0.15, 0.2],
-        "model__subsample": [0.8, 0.9, 1.0],
-        "model__colsample_bytree": [0.7, 0.9, 1.0],
-        "model__min_child_weight": [1, 2, 4],
-        "model__reg_lambda": [0.5, 1.0, 2.0],
+        "model__n_estimators": [200, 300, 400],
+        "model__max_depth": [2, 3, 4],
+        "model__learning_rate": [0.03, 0.05, 0.08],
+        "model__subsample": [0.7, 0.8, 0.9],
+        "model__colsample_bytree": [0.7, 0.8, 0.9],
+        "model__min_child_weight": [3, 5, 8],
+        "model__gamma": [0.0, 0.1, 0.3],
+        "model__reg_lambda": [2.0, 5.0, 10.0],
+        "model__reg_alpha": [0.0, 0.1, 0.5],
     }
+    cv = StratifiedGroupKFold(n_splits=3, shuffle=True, random_state=RANDOM_SEED)
     search = RandomizedSearchCV(
         pipe,
         param_dist,
         n_iter=16,
         scoring="roc_auc",
-        cv=3,
+        cv=cv,
         random_state=RANDOM_SEED,
         n_jobs=-1,
         refit=True,
     )
-    search.fit(x, y)
+    search.fit(x, y, groups=groups)
     tuned = search.best_estimator_.named_steps["model"]
     best_params = {key.replace("model__", ""): value for key, value in search.best_params_.items()}
     return tuned, best_params
@@ -135,24 +163,54 @@ def _best_threshold_metrics(y_true: pd.Series, scores: np.ndarray) -> dict:
             "f1": f1_score(y_true, pred, zero_division=0),
         }
         if best_metrics is None or (
-            metrics["accuracy"],
             metrics["balanced_accuracy"],
             metrics["f1"],
+            metrics["accuracy"],
         ) > (
-            best_metrics["accuracy"],
             best_metrics["balanced_accuracy"],
             best_metrics["f1"],
+            best_metrics["accuracy"],
         ):
             best_metrics = metrics
 
     return best_metrics
 
 
-def _evaluate_pipeline(pipe: Pipeline, x: pd.DataFrame, y: pd.Series) -> dict:
-    cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=RANDOM_SEED)
+def _group_splits(
+    x: pd.DataFrame,
+    y: pd.Series,
+    groups: pd.Series,
+    *,
+    n_splits: int = 5,
+    stratified: bool = False,
+) -> list[tuple[np.ndarray, np.ndarray]]:
+    group_values = pd.Series(groups).astype(str).to_numpy()
+    splits = min(n_splits, len(np.unique(group_values)))
+    if splits < 2:
+        raise ValueError("At least two distinct groups are required for grouped validation")
+    if stratified:
+        splitter = StratifiedGroupKFold(n_splits=splits, shuffle=True, random_state=RANDOM_SEED)
+        return list(splitter.split(x, y, group_values))
+    splitter = GroupKFold(n_splits=splits)
+    return list(splitter.split(x, y, group_values))
+
+
+def _cross_validated_scores(
+    pipe: Pipeline,
+    x: pd.DataFrame,
+    y: pd.Series,
+    groups: pd.Series,
+    *,
+    n_splits: int = 5,
+    stratified: bool = False,
+) -> tuple[np.ndarray, list[dict]]:
+    splits = _group_splits(x, y, groups, n_splits=n_splits, stratified=stratified)
     fold_scores = []
     oof_scores = np.empty(len(y), dtype=float)
-    for train_idx, test_idx in cv.split(x, y):
+    group_values = pd.Series(groups).astype(str).to_numpy()
+    for train_idx, test_idx in splits:
+        if set(group_values[train_idx]).intersection(group_values[test_idx]):
+            raise AssertionError("Grouped validation leaked a group between train and test")
         fitted = clone(pipe)
         fitted.fit(x.iloc[train_idx], y.iloc[train_idx])
         scores = _model_scores(fitted, x.iloc[test_idx])
@@ -170,9 +228,39 @@ def _evaluate_pipeline(pipe: Pipeline, x: pd.DataFrame, y: pd.Series) -> dict:
             fold["roc_auc"] = roc_auc_score(y.iloc[test_idx], scores)
         fold_scores.append(fold)
 
+    return oof_scores, fold_scores
+
+
+def _evaluate_pipeline(
+    pipe: Pipeline,
+    x: pd.DataFrame,
+    y: pd.Series,
+    groups: pd.Series,
+    *,
+    n_splits: int = 5,
+    stratified: bool = False,
+) -> dict:
+    oof_scores, fold_scores = _cross_validated_scores(
+        pipe,
+        x,
+        y,
+        groups,
+        n_splits=n_splits,
+        stratified=stratified,
+    )
+
     tuned = _best_threshold_metrics(y, oof_scores)
     metrics = {metric: float(np.nanmean([fold[metric] for fold in fold_scores])) for metric in fold_scores[0]}
-    metrics.update(tuned)
+    metrics["decision_threshold"] = tuned["decision_threshold"]
+    metrics["threshold_tuned_metrics"] = {
+        key: float(value) for key, value in tuned.items() if key != "decision_threshold"
+    }
+    metrics["brier_score"] = float(brier_score_loss(y, oof_scores))
+    metrics["folds"] = int(len(fold_scores))
+    metrics["groups"] = int(pd.Series(groups).nunique())
+    metrics["group_overlap"] = 0
+    for metric in ("accuracy", "balanced_accuracy", "f1", "roc_auc"):
+        metrics[f"{metric}_std"] = float(np.nanstd([fold[metric] for fold in fold_scores], ddof=1))
     return metrics
 
 
@@ -192,38 +280,47 @@ def _selection_score(metrics: dict) -> float:
     return float(np.mean([auc, metrics.get("balanced_accuracy", 0.0), metrics.get("f1", 0.0)]))
 
 
-def _select_best(results: dict) -> str:
-    """Pick the strongest model, preferring the proposal's hero (XGBoost) on near-ties.
+def _generalization_score(metrics_by_context: dict) -> float:
+    return float(np.mean([_selection_score(metrics) for metrics in metrics_by_context.values()]))
 
-    XGBoost is the methodology's designated model and is fully SHAP-compatible, so when it is
-    within ~1% of the best composite we deploy it rather than a marginally higher tree ensemble.
-    """
-    best = max(_selection_score(metrics) for metrics in results.values())
-    near = [name for name, metrics in results.items() if best - _selection_score(metrics) <= 1e-2]
-    for preferred in ("xgboost", "hist_gradient_boosting", "extra_trees", "random_forest", "logistic_regression"):
+
+def _select_best(results: dict) -> str:
+    """Select by grouped-validation evidence, with a simpler-model tie break."""
+    scores = {name: _generalization_score(contexts) for name, contexts in results.items()}
+    best = max(scores.values())
+    near = [name for name, score in scores.items() if best - score <= 5e-3]
+    for preferred in ("logistic_regression", "hist_gradient_boosting", "random_forest", "extra_trees", "xgboost"):
         if preferred in near:
             return preferred
-    return near[0]
+    return max(scores, key=scores.get)
 
 
-def _calibration_assessment(estimator, preprocessor: ColumnTransformer, x: pd.DataFrame, y: pd.Series) -> dict:
-    """Out-of-fold Brier before/after calibration; apply calibration only if it helps.
-
-    On near-deterministic suitability labels the tree ensemble is already sharp, so isotonic
-    calibration can degrade both Brier and the within-case ranking. We therefore assess
-    isotonic and sigmoid calibration and keep whichever (including 'none') minimises Brier
-    (proposal sec. 2.7.1 calibration & uncertainty).
-    """
-    cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=RANDOM_SEED)
+def _calibration_assessment(
+    estimator,
+    preprocessor: ColumnTransformer,
+    x: pd.DataFrame,
+    y: pd.Series,
+    groups: pd.Series,
+) -> dict:
+    """Cross-fit calibration mappings on leakage-safe case-group OOF scores."""
     out = {"brier_uncalibrated": None, "brier_isotonic": None, "brier_sigmoid": None, "applied": "none"}
     try:
         uncal = Pipeline([("preprocess", clone(preprocessor)), ("model", clone(estimator))])
-        out["brier_uncalibrated"] = float(brier_score_loss(y, cross_val_predict(uncal, x, y, cv=cv, method="predict_proba")[:, 1]))
+        base_scores, _ = _cross_validated_scores(uncal, x, y, groups, stratified=True)
+        out["brier_uncalibrated"] = float(brier_score_loss(y, base_scores))
+        calibration_splits = _group_splits(x, y, groups, stratified=True)
         for method in ("isotonic", "sigmoid"):
-            cal = Pipeline(
-                [("preprocess", clone(preprocessor)), ("model", CalibratedClassifierCV(clone(estimator), cv=3, method=method))]
-            )
-            out[f"brier_{method}"] = float(brier_score_loss(y, cross_val_predict(cal, x, y, cv=cv, method="predict_proba")[:, 1]))
+            calibrated_scores = np.empty(len(y), dtype=float)
+            for train_idx, test_idx in calibration_splits:
+                if method == "isotonic":
+                    calibrator = IsotonicRegression(out_of_bounds="clip")
+                    calibrator.fit(base_scores[train_idx], y.iloc[train_idx])
+                    calibrated_scores[test_idx] = calibrator.predict(base_scores[test_idx])
+                else:
+                    calibrator = LogisticRegression(random_state=RANDOM_SEED)
+                    calibrator.fit(base_scores[train_idx].reshape(-1, 1), y.iloc[train_idx])
+                    calibrated_scores[test_idx] = calibrator.predict_proba(base_scores[test_idx].reshape(-1, 1))[:, 1]
+            out[f"brier_{method}"] = float(brier_score_loss(y, calibrated_scores))
     except Exception:
         return out
 
@@ -234,7 +331,9 @@ def _calibration_assessment(estimator, preprocessor: ColumnTransformer, x: pd.Da
     }
     options = {key: value for key, value in options.items() if value is not None}
     if options:
-        out["applied"] = min(options, key=options.get)
+        best_method = min(options, key=options.get)
+        if best_method != "none" and options[best_method] < options["none"] - 1e-4:
+            out["applied"] = best_method
     return out
 
 
@@ -245,25 +344,46 @@ def train_best_model(df: pd.DataFrame) -> TrainingResult:
     preprocessor = build_preprocessor(df)
     models = candidate_models()
 
-    # Tune XGBoost so it is a genuine contender rather than an under-configured default.
-    tuned_xgb, xgb_params = _tune_xgboost(preprocessor, x, y)
+    case_groups = df["case_id"].astype(str)
+
+    # Hyperparameter search is grouped by farmer case, preventing candidate varieties from the
+    # same case appearing on both sides of a tuning fold.
+    tuned_xgb, xgb_params = _tune_xgboost(preprocessor, x, y, case_groups)
     if tuned_xgb is not None:
         models["xgboost"] = tuned_xgb
 
+    validation_groups = {
+        "case_group_cv": (case_groups, True, 5),
+        "leave_district_out": (df["district"].astype(str), False, 5),
+        "leave_zone_out": (df["agro_ecological_zone"].astype(str), False, 5),
+        "hold_out_season": (df["season"].astype(str).str.split("_", n=1).str[0], False, 2),
+    }
     results = {}
     for name, estimator in models.items():
         pipe = Pipeline([("preprocess", clone(preprocessor)), ("model", estimator)])
-        results[name] = _evaluate_pipeline(pipe, x, y)
+        results[name] = {
+            context: _evaluate_pipeline(
+                pipe,
+                x,
+                y,
+                groups,
+                n_splits=n_splits,
+                stratified=stratified,
+            )
+            for context, (groups, stratified, n_splits) in validation_groups.items()
+        }
 
     best_name = _select_best(results)
     best_estimator = clone(models[best_name])
+    case_metrics = results[best_name]["case_group_cv"]
 
-    calibration = _calibration_assessment(best_estimator, preprocessor, x, y)
+    calibration = _calibration_assessment(best_estimator, preprocessor, x, y, case_groups)
 
     # Apply calibration only when it improves the Brier score; otherwise keep the sharp,
     # ranking-friendly, SHAP-friendly base estimator as the final "model" step.
     if calibration.get("applied", "none") != "none":
-        final_model = CalibratedClassifierCV(clone(best_estimator), cv=5, method=calibration["applied"])
+        calibration_cv = _group_splits(x, y, case_groups, stratified=True)
+        final_model = CalibratedClassifierCV(clone(best_estimator), cv=calibration_cv, method=calibration["applied"])
     else:
         final_model = clone(best_estimator)
     final_pipeline = Pipeline([("preprocess", clone(preprocessor)), ("model", final_model)])
@@ -271,12 +391,33 @@ def train_best_model(df: pd.DataFrame) -> TrainingResult:
 
     metrics = {
         "selected_model": best_name,
-        "selection_score": _selection_score(results[best_name]),
-        "decision_threshold": results[best_name]["decision_threshold"],
+        "selection_score": _generalization_score(results[best_name]),
+        "selection_basis": "mean composite across case-, district-, zone-, and season-grouped validation",
+        "decision_threshold": case_metrics["decision_threshold"],
         "calibration": calibration,
         "xgboost_best_params": xgb_params,
-        "model_comparison": results,
+        "model_comparison": {name: contexts["case_group_cv"] for name, contexts in results.items()},
+        "generalization_model_comparison": results,
+        "generalization_selection_scores": {name: _generalization_score(contexts) for name, contexts in results.items()},
+        "overfitting_controls": {
+            "case_grouped_tuning": True,
+            "case_grouped_model_comparison": True,
+            "spatial_and_temporal_selection": True,
+            "excluded_identifiers": ["district", "season"],
+            "ground_truth_ranking_tie_break": False,
+            "maximum_feature_missing_rate": MAX_FEATURE_MISSING_RATE,
+        },
+        "feature_policy": {
+            "candidate_features": int(len(feature_columns())),
+            "selected_features": [
+                col for col in feature_columns() if float(df[col].isna().mean()) <= MAX_FEATURE_MISSING_RATE
+            ],
+            "dropped_sparse_features": [
+                col for col in feature_columns() if float(df[col].isna().mean()) > MAX_FEATURE_MISSING_RATE
+            ],
+        },
         "training_rows": int(len(df)),
+        "training_cases": int(df["case_id"].nunique()),
         "positive_rate": float(y.mean()),
     }
     return TrainingResult(final_pipeline, metrics, best_name)

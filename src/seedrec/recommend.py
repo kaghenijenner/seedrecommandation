@@ -59,7 +59,13 @@ def rank_recommendations(pipe, modelling_df: pd.DataFrame, case_id: str, top_k: 
             ]
         )
 
-    case_rows = case_rows.sort_values(["recommendation_score", "suitability_score"], ascending=False).reset_index(drop=True)
+    # Never use the ground-truth suitability score to resolve prediction ties. It is available
+    # only for evaluation and would leak the answer into the production ranking.
+    case_rows = case_rows.sort_values(
+        ["recommendation_score", "model_probability", "variety_name"],
+        ascending=[False, False, True],
+        kind="stable",
+    ).reset_index(drop=True)
     case_rows["rank"] = range(1, len(case_rows) + 1)
 
     drivers = case_rows.apply(lambda row: agronomic_drivers(row)[0], axis=1)

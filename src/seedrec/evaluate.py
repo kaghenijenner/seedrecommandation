@@ -19,18 +19,24 @@ def ranking_metrics(recommendations: pd.DataFrame, k: int = 3) -> dict:
     recall_values = []
     ndcg_values = []
     rr_values = []
+    eligible_hits = []
+    eligible_cases = 0
 
     for _, group in grouped:
         ordered = group.sort_values("rank")
         rel_all = _relevance(ordered["suitability_class"])
         relevant_binary = (rel_all >= 2).astype(int)
         relevant_total = max(1, int(relevant_binary.sum()))
+        is_eligible = bool(relevant_binary.any())
+        eligible_cases += int(is_eligible)
 
         top = ordered.head(k)
         rel_k = _relevance(top["suitability_class"])
         hits = (rel_k >= 2).astype(int)
 
         top_k_hits.append(float(hits.any()))
+        if is_eligible:
+            eligible_hits.append(float(hits.any()))
         precision_values.append(float(hits.mean()) if len(hits) else 0.0)
         recall_values.append(float(hits.sum() / relevant_total))
 
@@ -42,12 +48,17 @@ def ranking_metrics(recommendations: pd.DataFrame, k: int = 3) -> dict:
         relevant_positions = np.where(relevant_binary >= 1)[0]
         rr_values.append(float(1.0 / (relevant_positions[0] + 1)) if len(relevant_positions) else 0.0)
 
+    case_count = int(len(top_k_hits))
     return {
         f"top_{k}_accuracy": float(np.mean(top_k_hits)),
+        f"top_{k}_accuracy_eligible": float(np.mean(eligible_hits)) if eligible_hits else None,
         f"precision_at_{k}": float(np.mean(precision_values)),
         f"recall_at_{k}": float(np.mean(recall_values)),
         f"ndcg_at_{k}": float(np.mean(ndcg_values)),
         "mrr": float(np.mean(rr_values)),
+        "cases": case_count,
+        "eligible_cases": int(eligible_cases),
+        "eligible_case_rate": float(eligible_cases / case_count) if case_count else 0.0,
     }
 
 

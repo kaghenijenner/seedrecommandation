@@ -1,0 +1,154 @@
+{
+  "method": "seen-district temporal case holdout",
+  "model": "random_forest",
+  "model_params": {},
+  "decision_threshold": 0.39999999999999997,
+  "districts": [
+    "Gulu",
+    "Mbale"
+  ],
+  "test_season": "2009_First",
+  "training_rows": 8142,
+  "training_districts": 80,
+  "evaluation_rows": 114,
+  "evaluation_cases": 8,
+  "classification": {
+    "rows": 114,
+    "cases": 8,
+    "positive_rate": 0.13157894736842105,
+    "accuracy": 0.13157894736842105,
+    "balanced_accuracy": 0.5,
+    "precision": 0.13157894736842105,
+    "recall": 1.0,
+    "f1": 0.23255813953488372,
+    "roc_auc": 0.2222222222222222,
+    "brier_score": 0.32804427370224454,
+    "confusion_matrix": {
+      "true_negative": 0,
+      "false_positive": 99,
+      "false_negative": 0,
+      "true_positive": 15
+    }
+  },
+  "ranking": {
+    "top_3_accuracy": 0.125,
+    "top_3_accuracy_eligible": 1.0,
+    "precision_at_3": 0.125,
+    "recall_at_3": 0.025,
+    "ndcg_at_3": 0.25,
+    "mrr": 0.125,
+    "cases": 8,
+    "eligible_cases": 1,
+    "eligible_case_rate": 0.125,
+    "top_5_accuracy": 0.125,
+    "top_5_accuracy_eligible": 1.0,
+    "precision_at_5": 0.125,
+    "recall_at_5": 0.041666666666666664,
+    "ndcg_at_5": 0.25,
+    "top_1_hit_rate_eligible_cases": 1.0,
+    "top_3_hit_rate_eligible_cases": 1.0
+  },
+  "per_district": {
+    "Gulu": {
+      "zone": "Northern Uganda farming systems",
+      "crops": [
+        "beans",
+        "groundnuts",
+        "maize",
+        "rice"
+      ],
+      "seasons": [
+        "2009_First"
+      ],
+      "classification": {
+        "rows": 57,
+        "cases": 4,
+        "positive_rate": 0.2631578947368421,
+        "accuracy": 0.2631578947368421,
+        "balanced_accuracy": 0.5,
+        "precision": 0.2631578947368421,
+        "recall": 1.0,
+        "f1": 0.4166666666666667,
+        "roc_auc": 0.5238095238095238,
+        "brier_score": 0.25140043972405324,
+        "confusion_matrix": {
+          "true_negative": 0,
+          "false_positive": 42,
+          "false_negative": 0,
+          "true_positive": 15
+        }
+      },
+      "ranking": {
+        "top_3_accuracy": 0.25,
+        "top_3_accuracy_eligible": 1.0,
+        "precision_at_3": 0.25,
+        "recall_at_3": 0.05,
+        "ndcg_at_3": 0.25,
+        "mrr": 0.25,
+        "cases": 4,
+        "eligible_cases": 1,
+        "eligible_case_rate": 0.25,
+        "top_5_accuracy": 0.25,
+        "top_5_accuracy_eligible": 1.0,
+        "precision_at_5": 0.25,
+        "recall_at_5": 0.08333333333333333,
+        "ndcg_at_5": 0.25,
+        "top_1_hit_rate_eligible_cases": 1.0,
+        "top_3_hit_rate_eligible_cases": 1.0
+      }
+    },
+    "Mbale": {
+      "zone": "Eastern and Mt Elgon farming systems",
+      "crops": [
+        "beans",
+        "groundnuts",
+        "maize",
+        "rice"
+      ],
+      "seasons": [
+        "2009_First"
+      ],
+      "classification": {
+        "rows": 57,
+        "cases": 4,
+        "positive_rate": 0.0,
+        "accuracy": 0.0,
+        "balanced_accuracy": 0.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "roc_auc": null,
+        "brier_score": 0.40468810768043584,
+        "confusion_matrix": {
+          "true_negative": 0,
+          "false_positive": 57,
+          "false_negative": 0,
+          "true_positive": 0
+        }
+      },
+      "ranking": {
+        "top_3_accuracy": 0.0,
+        "top_3_accuracy_eligible": null,
+        "precision_at_3": 0.0,
+        "recall_at_3": 0.0,
+        "ndcg_at_3": 0.25,
+        "mrr": 0.0,
+        "cases": 4,
+        "eligible_cases": 0,
+        "eligible_case_rate": 0.0,
+        "top_5_accuracy": 0.0,
+        "top_5_accuracy_eligible": null,
+        "precision_at_5": 0.0,
+        "recall_at_5": 0.0,
+        "ndcg_at_5": 0.25,
+        "top_1_hit_rate_eligible_cases": null,
+        "top_3_hit_rate_eligible_cases": null
+      }
+    }
+  },
+  "caveats": [
+    "The 2009_First cases were excluded from training, while earlier cases kept both districts represented in training.",
+    "Suitability outcomes are synthetic labels derived from agronomic rules and observed yield context, not field-trial outcomes.",
+    "Only one season per district is tested; Mbale's held-out season has no positive suitability labels, so district-level ROC AUC is not defined there."
+  ]
+}

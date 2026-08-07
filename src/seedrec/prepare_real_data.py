@@ -155,6 +155,69 @@ def _load_climate_by_district(missing_dir: Path) -> pd.DataFrame:
     return summary
 
 
+HISTORICAL_RAINFALL_COLUMNS = [
+    "historical_rainfall_annual_mean_mm",
+    "historical_rainfall_annual_sd_mm",
+    "historical_rainfall_annual_cv",
+    "historical_first_season_rainfall_mean_mm",
+    "historical_second_season_rainfall_mean_mm",
+]
+
+
+def _load_historical_chirps_normals_by_district(datasets_dir: Path) -> pd.DataFrame:
+    """Build leakage-safe rainfall normals using only years before the 2008 outcomes."""
+    path = datasets_dir / "uganda_admin2_chirps_monthly_panel_1981_2026.csv"
+    if not path.exists():
+        return pd.DataFrame(columns=["district", *HISTORICAL_RAINFALL_COLUMNS])
+
+    rainfall = pd.read_csv(path)
+    required = {"district_name", "year", "month", "chirps_rainfall_mm"}
+    if not required.issubset(rainfall.columns):
+        return pd.DataFrame(columns=["district", *HISTORICAL_RAINFALL_COLUMNS])
+
+    rainfall = rainfall.loc[rainfall["year"].between(1981, 2007)].copy()
+    rainfall = rainfall.dropna(subset=["district_name", "year", "month", "chirps_rainfall_mm"])
+    rainfall["district"] = (
+        rainfall["district_name"]
+        .astype(str)
+        .str.strip()
+        .replace({"Ssembabule": "Sembabule"})
+    )
+
+    annual = (
+        rainfall.groupby(["district", "year"], as_index=False)["chirps_rainfall_mm"]
+        .sum()
+    )
+    summary = (
+        annual.groupby("district")["chirps_rainfall_mm"]
+        .agg(["mean", "std"])
+        .rename(
+            columns={
+                "mean": "historical_rainfall_annual_mean_mm",
+                "std": "historical_rainfall_annual_sd_mm",
+            }
+        )
+    )
+    summary["historical_rainfall_annual_cv"] = (
+        summary["historical_rainfall_annual_sd_mm"]
+        / summary["historical_rainfall_annual_mean_mm"]
+    )
+
+    for label, months in (("first", [3, 4, 5, 6]), ("second", [8, 9, 10, 11])):
+        seasonal = (
+            rainfall.loc[rainfall["month"].isin(months)]
+            .groupby(["district", "year"])["chirps_rainfall_mm"]
+            .sum()
+            .groupby("district")
+            .mean()
+        )
+        summary[f"historical_{label}_season_rainfall_mean_mm"] = seasonal
+
+    summary = summary.reset_index()
+    summary[HISTORICAL_RAINFALL_COLUMNS] = summary[HISTORICAL_RAINFALL_COLUMNS].round(4)
+    return summary[["district", *HISTORICAL_RAINFALL_COLUMNS]]
+
+
 def _load_soilgrids_by_district(missing_dir: Path) -> pd.DataFrame:
     path = missing_dir / "uganda_soilgrids_data.csv"
     if not path.exists():
@@ -462,12 +525,14 @@ def prepare_real_raw_files(
 
     ndvi_by_district = _load_ndvi_by_district(enrichment_dir)
     climate_by_district = _load_climate_by_district(enrichment_dir)
+    historical_rainfall_by_district = _load_historical_chirps_normals_by_district(datasets_dir)
     soilgrids_by_district = _load_soilgrids_by_district(enrichment_dir)
     isda_enrichment_by_district = _load_isda_enrichment_by_district(enrichment_dir)
     location_base = (
         candidates.drop_duplicates(["district", "season"])
         .merge(ndvi_by_district, on="district", how="left")
         .merge(climate_by_district, on="district", how="left")
+        .merge(historical_rainfall_by_district, on="district", how="left")
         .merge(soilgrids_by_district, on="district", how="left")
         .merge(isda_enrichment_by_district, on="district", how="left")
     )
@@ -506,6 +571,11 @@ def prepare_real_raw_files(
             "climate_surface_pressure_kpa": location_base["climate_surface_pressure_kpa"],
             "climate_wind_speed_m_s": location_base["climate_wind_speed_m_s"],
             "climate_solar_radiation_mj_m2_day": location_base["climate_solar_radiation_mj_m2_day"],
+            "historical_rainfall_annual_mean_mm": location_base["historical_rainfall_annual_mean_mm"],
+            "historical_rainfall_annual_sd_mm": location_base["historical_rainfall_annual_sd_mm"],
+            "historical_rainfall_annual_cv": location_base["historical_rainfall_annual_cv"],
+            "historical_first_season_rainfall_mean_mm": location_base["historical_first_season_rainfall_mean_mm"],
+            "historical_second_season_rainfall_mean_mm": location_base["historical_second_season_rainfall_mean_mm"],
         }
     )
     for col in soilgrids_by_district.columns:

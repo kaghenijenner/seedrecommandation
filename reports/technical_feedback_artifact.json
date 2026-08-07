@@ -1,0 +1,1176 @@
+{
+  "surface": "report",
+  "manifest": {
+    "version": 1,
+    "surface": "report",
+    "title": "Technical Response to Panel Feedback: Accuracy Improvement Update",
+    "description": "Leakage-safe CHIRPS enrichment, grouped Random Forest retraining, before/after accuracy evidence, and the remaining generalization limits of the Uganda seed-variety recommendation prototype.",
+    "generatedAt": "2026-08-07T12:00:00+03:00",
+    "cards": [
+      {
+        "id": "row_split_card",
+        "description": "Optimistic row-level diagnostic; case overlap remains 100%.",
+        "dataset": "summary",
+        "sourceId": "generalization_results",
+        "metrics": [
+          {
+            "label": "Row-split balanced accuracy",
+            "field": "row_split_bacc",
+            "format": "percent"
+          },
+          {
+            "label": "Case overlap",
+            "field": "row_split_overlap",
+            "format": "percent"
+          }
+        ]
+      },
+      {
+        "id": "case_group_card",
+        "description": "Primary seen-district-and-season estimate with each farmer case confined to one fold.",
+        "dataset": "summary",
+        "sourceId": "generalization_results",
+        "metrics": [
+          {
+            "label": "Case-group balanced accuracy",
+            "field": "case_group_bacc",
+            "format": "percent"
+          },
+          {
+            "label": "Group overlap",
+            "field": "grouped_overlap",
+            "format": "percent"
+          }
+        ]
+      },
+      {
+        "id": "district_card",
+        "description": "Spatial transfer remains weak and did not materially improve.",
+        "dataset": "summary",
+        "sourceId": "generalization_results",
+        "metrics": [
+          {
+            "label": "Leave-district-out balanced accuracy",
+            "field": "district_bacc",
+            "format": "percent"
+          }
+        ]
+      },
+      {
+        "id": "zone_card",
+        "description": "Hardest spatial test remains near chance.",
+        "dataset": "summary",
+        "sourceId": "generalization_results",
+        "metrics": [
+          {
+            "label": "Leave-zone-out balanced accuracy",
+            "field": "zone_bacc",
+            "format": "percent"
+          }
+        ]
+      }
+    ],
+    "charts": [
+      {
+        "id": "validation_chart",
+        "title": "Performance by validation design",
+        "subtitle": "Grouped designs have zero overlap; the row split is retained only as an optimistic diagnostic.",
+        "headerMarkdown": "Balanced accuracy handles class imbalance; ROC-AUC measures ranking discrimination independently of the frozen threshold.",
+        "intent": "comparison",
+        "question": "How does apparent performance change when leakage-safe validation replaces the row split?",
+        "rationale": "Grouped bars make the two bounded performance measures directly comparable across five validation designs.",
+        "type": "horizontalBar",
+        "dataset": "validation_long",
+        "sourceId": "generalization_results",
+        "valueFormat": "percent",
+        "encodings": {
+          "x": {
+            "field": "validation",
+            "type": "nominal",
+            "label": "Validation design"
+          },
+          "y": {
+            "field": "value",
+            "type": "quantitative",
+            "label": "Score",
+            "format": "percent"
+          },
+          "color": {
+            "field": "metric",
+            "type": "nominal",
+            "label": "Metric"
+          },
+          "tooltip": [
+            {
+              "field": "accuracy",
+              "type": "quantitative",
+              "label": "Accuracy",
+              "format": "percent"
+            },
+            {
+              "field": "f1",
+              "type": "quantitative",
+              "label": "F1",
+              "format": "percent"
+            },
+            {
+              "field": "brier_score",
+              "type": "quantitative",
+              "label": "Brier score",
+              "format": "number"
+            },
+            {
+              "field": "group_overlap",
+              "type": "quantitative",
+              "label": "Group overlap",
+              "format": "percent"
+            }
+          ]
+        },
+        "referenceLines": [
+          {
+            "axis": "y",
+            "value": 0.5,
+            "label": "Chance reference",
+            "lineStyle": "dashed",
+            "color": "neutral"
+          }
+        ],
+        "layout": "full"
+      },
+      {
+        "id": "model_selection_chart",
+        "title": "Generalization-aware model selection",
+        "subtitle": "Random Forest leads Extra Trees by 0.52 percentage points on the grouped composite.",
+        "headerMarkdown": "The score is the mean composite of ROC-AUC, balanced accuracy, and F1 across case-, district-, zone-, and season-grouped validation.",
+        "intent": "comparison",
+        "question": "Which candidate best balances performance across the four grouped contexts?",
+        "rationale": "A single-series bar chart exposes the narrow model-score differences without implying that the most complex model should win.",
+        "type": "horizontalBar",
+        "dataset": "model_selection",
+        "sourceId": "model_comparison",
+        "valueFormat": "percent",
+        "encodings": {
+          "x": {
+            "field": "model_label",
+            "type": "nominal",
+            "label": "Candidate model"
+          },
+          "y": {
+            "field": "selection_score",
+            "type": "quantitative",
+            "label": "Composite score",
+            "format": "percent"
+          },
+          "tooltip": [
+            {
+              "field": "case_bacc",
+              "type": "quantitative",
+              "label": "Case-group balanced accuracy",
+              "format": "percent"
+            },
+            {
+              "field": "district_bacc",
+              "type": "quantitative",
+              "label": "District balanced accuracy",
+              "format": "percent"
+            },
+            {
+              "field": "zone_bacc",
+              "type": "quantitative",
+              "label": "Zone balanced accuracy",
+              "format": "percent"
+            },
+            {
+              "field": "season_bacc",
+              "type": "quantitative",
+              "label": "Season balanced accuracy",
+              "format": "percent"
+            }
+          ]
+        },
+        "layout": "full"
+      },
+      {
+        "id": "accuracy_comparison_chart",
+        "title": "Balanced accuracy before and after CHIRPS enrichment",
+        "subtitle": "Case and season evidence improved; zone-level transfer remains near chance.",
+        "headerMarkdown": "Both runs use the same case-, district-, zone-, and season-group definitions. Higher is better.",
+        "intent": "comparison",
+        "question": "Did leakage-safe historical rainfall features improve grouped balanced accuracy?",
+        "rationale": "Grouped horizontal bars compare the same metric and validation contexts before and after enrichment.",
+        "type": "horizontalBar",
+        "dataset": "accuracy_comparison_long",
+        "sourceId": "accuracy_comparison",
+        "valueFormat": "percent",
+        "encodings": {
+          "x": {
+            "field": "validation",
+            "type": "nominal",
+            "label": "Validation design"
+          },
+          "y": {
+            "field": "value",
+            "type": "quantitative",
+            "label": "Balanced accuracy",
+            "format": "percent"
+          },
+          "color": {
+            "field": "run",
+            "type": "nominal",
+            "label": "Model run"
+          },
+          "tooltip": [
+            {
+              "field": "accuracy",
+              "type": "quantitative",
+              "label": "Accuracy",
+              "format": "percent"
+            },
+            {
+              "field": "f1",
+              "type": "quantitative",
+              "label": "F1",
+              "format": "percent"
+            },
+            {
+              "field": "roc_auc",
+              "type": "quantitative",
+              "label": "ROC-AUC",
+              "format": "percent"
+            }
+          ]
+        },
+        "referenceLines": [
+          {
+            "axis": "y",
+            "value": 0.5,
+            "label": "Chance reference",
+            "lineStyle": "dashed",
+            "color": "neutral"
+          }
+        ],
+        "layout": "full"
+      }
+    ],
+    "tables": [
+      {
+        "id": "validation_table",
+        "title": "Corrected validation results",
+        "subtitle": "Current pipeline metrics; grouped overlaps are zero and the case threshold is 0.40.",
+        "dataset": "validation_detail",
+        "sourceId": "generalization_results",
+        "defaultSort": {
+          "field": "validation",
+          "direction": "asc"
+        },
+        "density": "dense",
+        "columns": [
+          {
+            "field": "validation",
+            "label": "Validation design",
+            "type": "text"
+          },
+          {
+            "field": "balanced_accuracy",
+            "label": "Balanced accuracy",
+            "format": "percent"
+          },
+          {
+            "field": "f1",
+            "label": "F1",
+            "format": "percent"
+          },
+          {
+            "field": "roc_auc",
+            "label": "ROC-AUC",
+            "format": "percent"
+          },
+          {
+            "field": "group_overlap",
+            "label": "Overlap",
+            "format": "percent"
+          }
+        ],
+        "layout": "full"
+      },
+      {
+        "id": "model_table",
+        "title": "Candidate-model comparison",
+        "subtitle": "Random Forest has the highest four-context selection score after retraining.",
+        "dataset": "model_selection",
+        "sourceId": "model_comparison",
+        "defaultSort": {
+          "field": "selection_score",
+          "direction": "desc"
+        },
+        "density": "dense",
+        "columns": [
+          {
+            "field": "model_label",
+            "label": "Model",
+            "type": "text"
+          },
+          {
+            "field": "selection_score",
+            "label": "Selection score",
+            "format": "percent"
+          },
+          {
+            "field": "district_bacc",
+            "label": "District BAcc",
+            "format": "percent"
+          },
+          {
+            "field": "zone_bacc",
+            "label": "Zone BAcc",
+            "format": "percent"
+          }
+        ],
+        "layout": "full"
+      },
+      {
+        "id": "audit_table",
+        "title": "Data and leakage audit",
+        "subtitle": "Automated checks at the farmer-case \u00d7 candidate-variety grain.",
+        "dataset": "audit_checks",
+        "sourceId": "data_audit",
+        "defaultSort": {
+          "field": "check",
+          "direction": "asc"
+        },
+        "density": "spacious",
+        "columns": [
+          {
+            "field": "check",
+            "label": "Check",
+            "type": "text"
+          },
+          {
+            "field": "result",
+            "label": "Result",
+            "type": "text"
+          },
+          {
+            "field": "implication",
+            "label": "Technical implication",
+            "type": "text"
+          }
+        ],
+        "layout": "full"
+      },
+      {
+        "id": "accuracy_comparison_table",
+        "title": "Grouped validation deltas",
+        "subtitle": "Exact before-and-after differences; positive deltas indicate improvement except for Brier score.",
+        "dataset": "accuracy_comparison",
+        "sourceId": "accuracy_comparison",
+        "defaultSort": {
+          "field": "validation",
+          "direction": "asc"
+        },
+        "density": "dense",
+        "columns": [
+          {
+            "field": "validation",
+            "label": "Validation design",
+            "type": "text"
+          },
+          {
+            "field": "baseline_accuracy",
+            "label": "Prior accuracy",
+            "format": "percent"
+          },
+          {
+            "field": "new_accuracy",
+            "label": "New accuracy",
+            "format": "percent"
+          },
+          {
+            "field": "delta_accuracy",
+            "label": "Accuracy delta",
+            "format": "percent",
+            "movement": true
+          },
+          {
+            "field": "baseline_balanced_accuracy",
+            "label": "Prior BAcc",
+            "format": "percent"
+          },
+          {
+            "field": "new_balanced_accuracy",
+            "label": "New BAcc",
+            "format": "percent"
+          },
+          {
+            "field": "delta_balanced_accuracy",
+            "label": "BAcc delta",
+            "format": "percent",
+            "movement": true
+          }
+        ],
+        "layout": "full"
+      }
+    ],
+    "sources": [
+      {
+        "id": "generalization_results",
+        "label": "Leakage-safe generalization summary",
+        "path": "reports/generalization_summary.csv",
+        "query": {
+          "engine": "duckdb",
+          "language": "sql",
+          "sql": "SELECT * FROM read_csv_auto('reports/generalization_summary.csv')",
+          "description": "Metrics generated by the reproducible seedrec pipeline for the selected Random Forest at the frozen threshold.",
+          "executed_at": "2026-08-07T12:00:00+03:00",
+          "tables_used": [
+            "reports/generalization_summary.csv"
+          ],
+          "filters": [
+            "Grouped folds require zero group overlap; row split is retained only as an optimistic diagnostic."
+          ],
+          "metric_definitions": [
+            "Balanced accuracy is the mean of sensitivity and specificity.",
+            "ROC-AUC evaluates probability ranking independently of the classification threshold.",
+            "Brier score is the mean squared probability error; lower is better."
+          ]
+        }
+      },
+      {
+        "id": "model_comparison",
+        "label": "Grouped candidate-model comparison",
+        "path": "reports/generalization_model_comparison.csv",
+        "query": {
+          "engine": "duckdb",
+          "language": "sql",
+          "sql": "SELECT * FROM read_csv_auto('reports/generalization_model_comparison.csv')",
+          "description": "Five candidate classifiers compared under identical case, district, zone, and season grouping.",
+          "executed_at": "2026-08-07T12:00:00+03:00",
+          "tables_used": [
+            "reports/generalization_model_comparison.csv"
+          ],
+          "filters": [
+            "No candidate is selected from row-level cross-validation."
+          ],
+          "metric_definitions": [
+            "Selection score is the mean across validation contexts of the within-context mean of ROC-AUC, balanced accuracy, and F1."
+          ]
+        }
+      },
+      {
+        "id": "data_audit",
+        "label": "Data quality and leakage audit",
+        "path": "reports/data_quality_audit.json",
+        "query": {
+          "engine": "duckdb",
+          "language": "sql",
+          "sql": "SELECT * FROM read_json_auto('reports/data_quality_audit.json')",
+          "description": "Automated audit of grain, duplication, ordinary-CV case overlap, missingness, class coverage, and label provenance.",
+          "executed_at": "2026-08-07T12:00:00+03:00",
+          "tables_used": [
+            "reports/data_quality_audit.json"
+          ]
+        }
+      },
+      {
+        "id": "seen_district_test",
+        "label": "Gulu and Mbale seen-district temporal holdout",
+        "path": "reports/two_seen_district_results.json",
+        "query": {
+          "engine": "duckdb",
+          "language": "sql",
+          "sql": "SELECT * FROM read_json_auto('reports/two_seen_district_results.json')",
+          "description": "A narrow temporal stress test that trains with earlier Gulu and Mbale cases and withholds their 2009_First cases.",
+          "executed_at": "2026-08-07T12:00:00+03:00",
+          "tables_used": [
+            "reports/two_seen_district_results.json"
+          ],
+          "filters": [
+            "Districts: Gulu and Mbale",
+            "Test season: 2009_First",
+            "Earlier cases from both districts remain in training."
+          ],
+          "metric_definitions": [
+            "Eligible cases contain at least one candidate labelled suitable."
+          ]
+        }
+      },
+      {
+        "id": "accuracy_comparison",
+        "label": "Before-and-after grouped validation",
+        "path": "reports/accuracy_improvement_comparison.csv",
+        "query": {
+          "engine": "duckdb",
+          "language": "sql",
+          "sql": "SELECT * FROM read_csv_auto('reports/accuracy_improvement_comparison.csv')",
+          "description": "Baseline versus CHIRPS-enriched Random Forest results under identical grouped validation definitions.",
+          "executed_at": "2026-08-07T12:00:00+03:00",
+          "tables_used": [
+            "reports/accuracy_improvement_comparison.csv"
+          ]
+        }
+      },
+      {
+        "id": "chirps_panel",
+        "label": "Uganda admin-2 CHIRPS monthly rainfall panel",
+        "path": "datasets/uganda_admin2_chirps_monthly_panel_1981_2026.csv",
+        "query": {
+          "engine": "duckdb",
+          "language": "sql",
+          "sql": "SELECT * FROM read_csv_auto('datasets/uganda_admin2_chirps_monthly_panel_1981_2026.csv')",
+          "description": "District-month rainfall panel; only 1981\u20132007 records are used for model features.",
+          "executed_at": "2026-08-07T12:00:00+03:00",
+          "tables_used": [
+            "datasets/uganda_admin2_chirps_monthly_panel_1981_2026.csv"
+          ]
+        }
+      }
+    ],
+    "blocks": [
+      {
+        "id": "title",
+        "type": "markdown",
+        "body": "# Technical Response to Panel Feedback: Accuracy Improvement Update"
+      },
+      {
+        "id": "technical_summary",
+        "type": "markdown",
+        "body": "## Technical Summary\n\nA compatible public rainfall source was integrated and the model was retrained without relaxing the overfitting controls. Five CHIRPS normals derived only from 1981\u20132007 cover 77 of 80 districts. Random Forest remains selected, with a larger minimum leaf size of ten. The grouped selection score increased from **0.5650 to 0.5762**; primary seen-case accuracy increased from **62.2% to 64.5%**, balanced accuracy from **62.9% to 66.1%**, and ROC-AUC from **67.5% to 71.9%**. The improvement is real but bounded: leave-zone-out performance remains near chance, and the labels remain synthetic proxies."
+      },
+      {
+        "id": "headline_metrics",
+        "type": "metric-strip",
+        "cardIds": [
+          "row_split_card",
+          "case_group_card",
+          "district_card",
+          "zone_card"
+        ]
+      },
+      {
+        "id": "key_findings",
+        "type": "markdown",
+        "body": "## Key Findings\n\nThe apparent performance falls sharply when evaluation matches the intended generalization claim. This is the central correction: the grouped estimates replace the optimistic score in thesis conclusions, while the row split remains only as evidence of the original leakage problem."
+      },
+      {
+        "id": "validation_chart_block",
+        "type": "chart",
+        "chartId": "validation_chart",
+        "layout": "full"
+      },
+      {
+        "id": "validation_interpretation",
+        "type": "markdown",
+        "sourceId": "generalization_results",
+        "body": "### Interpretation\n\nThe current case-group estimate is **64.5% accuracy**, **66.1% balanced accuracy**, and **71.9% ROC-AUC**. Leave-district-out balanced accuracy is **55.8%**, while leave-zone-out balanced accuracy is **50.4%**. The result supports improved within-distribution discrimination, not reliable national spatial transfer."
+      },
+      {
+        "id": "validation_table_block",
+        "type": "table",
+        "tableId": "validation_table",
+        "layout": "full"
+      },
+      {
+        "id": "accuracy_gain",
+        "type": "markdown",
+        "body": "## Accuracy Increased, but Not in Every Generalization Setting"
+      },
+      {
+        "id": "accuracy_comparison_chart_block",
+        "type": "chart",
+        "chartId": "accuracy_comparison_chart",
+        "layout": "full"
+      },
+      {
+        "id": "accuracy_comparison_interpretation",
+        "type": "markdown",
+        "sourceId": "accuracy_comparison",
+        "body": "### What changed\n\nThe largest defensible gain is in case-group discrimination, where balanced accuracy rose from **62.9% to 66.1%**. Season discrimination also improved in ROC-AUC, while district performance remained broadly unchanged. The zone decline prevents a claim of uniformly stronger geographic generalization."
+      },
+      {
+        "id": "accuracy_comparison_table_block",
+        "type": "table",
+        "tableId": "accuracy_comparison_table",
+        "layout": "full"
+      },
+      {
+        "id": "model_choice",
+        "type": "markdown",
+        "body": "## Model Choice Is Now Evidence-Based\n\nLogistic Regression is retained as the interpretable linear baseline; Random Forest tests regularized nonlinear interactions; Extra Trees tests stronger randomization; Histogram Gradient Boosting tests efficient L2-regularized boosting with early stopping; and XGBoost tests regularized boosted trees with SHAP support. None is privileged. Selection uses a predeclared composite across four grouped contexts, with a simpler-model preference for near ties."
+      },
+      {
+        "id": "model_chart_block",
+        "type": "chart",
+        "chartId": "model_selection_chart",
+        "layout": "full"
+      },
+      {
+        "id": "model_interpretation",
+        "type": "markdown",
+        "sourceId": "model_comparison",
+        "body": "### Interpretation\n\nRandom Forest now scores **0.5762** on the four-context composite, compared with **0.5710** for Extra Trees. The selected forest uses depth eight, 300 trees, and at least ten samples per leaf. Sigmoid calibration reduced grouped Brier error from **0.2112 to 0.2083**."
+      },
+      {
+        "id": "model_table_block",
+        "type": "table",
+        "tableId": "model_table",
+        "layout": "full"
+      },
+      {
+        "id": "scope_metrics",
+        "type": "markdown",
+        "body": "## The Rainfall Dataset Improved Seen-Case Evidence\n\nThe integrated CHIRPS panel contributes annual mean, annual variability, coefficient of variation, March\u2013June mean, and August\u2013November mean rainfall. All features stop at 2007, before the 2008\u20132009 outcome rows. The district-wide iSDA proxy was also tested but rejected because it reduced the four-context score and weakened held-out-district performance."
+      },
+      {
+        "id": "audit_table_block",
+        "type": "table",
+        "tableId": "audit_table",
+        "layout": "full"
+      },
+      {
+        "id": "methodology",
+        "type": "markdown",
+        "body": "## Model and Validation Specification\n\nThe training table contains 8,256 case\u2013variety rows from 563 farmer cases, 80 districts, four crops, and 57 varieties. Exact district and season identifiers remain excluded. Model selection averages a composite of balanced accuracy, F1, and ROC-AUC across case, district, zone, and season groups. The decision threshold is tuned only from case-group out-of-fold scores, and calibration is fitted from grouped out-of-fold predictions."
+      },
+      {
+        "id": "limitations",
+        "type": "markdown",
+        "sourceId": "data_audit",
+        "body": "## The Improvement Does Not Resolve Spatial Generalization\n\nCase-group accuracy improved by **2.3 percentage points** and balanced accuracy by **3.3 points**. Hold-out-season accuracy improved by **5.9 points** under its own tuned threshold. Conversely, leave-district-out balanced accuracy was effectively flat and leave-zone-out balanced accuracy declined by **1.7 points**. The target is still a synthetic proxy\u201465% within-crop yield percentile plus 35% agronomic compatibility\u2014not an observed variety \u00d7 district \u00d7 season field outcome."
+      },
+      {
+        "id": "seen_stress",
+        "type": "markdown",
+        "sourceId": "seen_district_test",
+        "body": "## Gulu and Mbale Remain a Negative Temporal Stress Test\n\nWith 2009_First withheld but earlier Gulu and Mbale cases retained, the model predicts every evaluated candidate as positive at the frozen 0.40 threshold. Across 114 rows, accuracy is **13.2%**, balanced accuracy **50.0%**, F1 **23.3%**, and ROC-AUC **22.2%**. Only one of eight cases contains a positive candidate. This narrow, imbalanced test is not the primary accuracy estimate, but it shows that prior district exposure does not guarantee robust future-season classification."
+      },
+      {
+        "id": "recommendations",
+        "type": "markdown",
+        "body": "## Recommended Next Steps\n\n1. Keep the CHIRPS-enriched Random Forest as the current prototype because it improves the predeclared grouped composite.\n2. Do not add the tested district-wide soil proxy to this model; its spatial validation effect was negative.\n3. Obtain independent NARO/ZARDI variety-trial outcomes before claiming field validity or deployment readiness.\n4. Add at least three more seasons and preregister the final threshold before prospective evaluation.\n5. Report the 64.5% seen-case accuracy together with balanced accuracy, ROC-AUC, and the weak zone result."
+      },
+      {
+        "id": "further_questions",
+        "type": "markdown",
+        "body": "## Further Questions\n\n- Can NARO or ZARDI provide named-variety trial outcomes with location and season identifiers?\n- What minimum recall and false-recommendation rate are acceptable to Ugandan agronomists?\n- Should deployment claims be limited to validated districts until zone-level evidence improves?"
+      }
+    ]
+  },
+  "snapshot": {
+    "version": 1,
+    "generatedAt": "2026-08-07T12:00:00+03:00",
+    "status": "ready",
+    "datasets": {
+      "summary": [
+        {
+          "row_split_bacc": 0.8807536113782242,
+          "row_split_overlap": 1.0,
+          "case_group_bacc": 0.6614425989190362,
+          "district_bacc": 0.5576640420383414,
+          "zone_bacc": 0.5233389487056133,
+          "season_bacc": 0.6686588044073383,
+          "grouped_overlap": 0.0,
+          "selected_model": "Random Forest",
+          "threshold": 0.39999999999999997,
+          "selection_score": 0.5761916572314163,
+          "baseline_selection_score": 0.5650325987771782,
+          "case_accuracy": 0.6449854651162791,
+          "baseline_case_accuracy": 0.6222141472868217,
+          "calibrated_brier": 0.20834306380492573,
+          "baseline_calibrated_brier": 0.21838053207045333
+        }
+      ],
+      "validation_long": [
+        {
+          "validation": "Row split (optimistic)",
+          "metric": "Balanced accuracy",
+          "value": 0.8807536113782242,
+          "accuracy": 0.858890503875969,
+          "f1": 0.8454702215147898,
+          "brier_score": 0.1023786171610372,
+          "group_overlap": 1.0
+        },
+        {
+          "validation": "Row split (optimistic)",
+          "metric": "ROC-AUC",
+          "value": 0.9758337849805122,
+          "accuracy": 0.858890503875969,
+          "f1": 0.8454702215147898,
+          "brier_score": 0.1023786171610372,
+          "group_overlap": 1.0
+        },
+        {
+          "validation": "Case-group CV",
+          "metric": "Balanced accuracy",
+          "value": 0.6614425989190362,
+          "accuracy": 0.6449854651162791,
+          "f1": 0.6202876020209872,
+          "brier_score": 0.2112212121803912,
+          "group_overlap": 0.0
+        },
+        {
+          "validation": "Case-group CV",
+          "metric": "ROC-AUC",
+          "value": 0.7185065841308133,
+          "accuracy": 0.6449854651162791,
+          "f1": 0.6202876020209872,
+          "brier_score": 0.2112212121803912,
+          "group_overlap": 0.0
+        },
+        {
+          "validation": "Leave-district-out",
+          "metric": "Balanced accuracy",
+          "value": 0.5576640420383414,
+          "accuracy": 0.5247093023255814,
+          "f1": 0.5404075895994378,
+          "brier_score": 0.25206956172298,
+          "group_overlap": 0.0
+        },
+        {
+          "validation": "Leave-district-out",
+          "metric": "ROC-AUC",
+          "value": 0.5597404195899173,
+          "accuracy": 0.5247093023255814,
+          "f1": 0.5404075895994378,
+          "brier_score": 0.25206956172298,
+          "group_overlap": 0.0
+        },
+        {
+          "validation": "Leave-zone-out",
+          "metric": "Balanced accuracy",
+          "value": 0.504459081688258,
+          "accuracy": 0.4737160852713178,
+          "f1": 0.4916344916344916,
+          "brier_score": 0.2575077612335564,
+          "group_overlap": 0.0
+        },
+        {
+          "validation": "Leave-zone-out",
+          "metric": "ROC-AUC",
+          "value": 0.5090337124709182,
+          "accuracy": 0.4737160852713178,
+          "f1": 0.4916344916344916,
+          "brier_score": 0.2575077612335564,
+          "group_overlap": 0.0
+        },
+        {
+          "validation": "Hold-out-season",
+          "metric": "Balanced accuracy",
+          "value": 0.6373860894145158,
+          "accuracy": 0.6174903100775194,
+          "f1": 0.5999493286040031,
+          "brier_score": 0.2147406249567824,
+          "group_overlap": 0.0
+        },
+        {
+          "validation": "Hold-out-season",
+          "metric": "ROC-AUC",
+          "value": 0.7071087266846563,
+          "accuracy": 0.6174903100775194,
+          "f1": 0.5999493286040031,
+          "brier_score": 0.2147406249567824,
+          "group_overlap": 0.0
+        }
+      ],
+      "validation_detail": [
+        {
+          "validation": "Row split (optimistic)",
+          "accuracy": 0.858890503875969,
+          "balanced_accuracy": 0.8807536113782242,
+          "f1": 0.8454702215147898,
+          "roc_auc": 0.9758337849805122,
+          "brier_score": 0.1023786171610372,
+          "group_overlap": 1.0
+        },
+        {
+          "validation": "Case-group CV",
+          "accuracy": 0.6449854651162791,
+          "balanced_accuracy": 0.6614425989190362,
+          "f1": 0.6202876020209872,
+          "roc_auc": 0.7185065841308133,
+          "brier_score": 0.2112212121803912,
+          "group_overlap": 0.0
+        },
+        {
+          "validation": "Leave-district-out",
+          "accuracy": 0.5247093023255814,
+          "balanced_accuracy": 0.5576640420383414,
+          "f1": 0.5404075895994378,
+          "roc_auc": 0.5597404195899173,
+          "brier_score": 0.25206956172298,
+          "group_overlap": 0.0
+        },
+        {
+          "validation": "Leave-zone-out",
+          "accuracy": 0.4737160852713178,
+          "balanced_accuracy": 0.504459081688258,
+          "f1": 0.4916344916344916,
+          "roc_auc": 0.5090337124709182,
+          "brier_score": 0.2575077612335564,
+          "group_overlap": 0.0
+        },
+        {
+          "validation": "Hold-out-season",
+          "accuracy": 0.6174903100775194,
+          "balanced_accuracy": 0.6373860894145158,
+          "f1": 0.5999493286040031,
+          "roc_auc": 0.7071087266846563,
+          "brier_score": 0.2147406249567824,
+          "group_overlap": 0.0
+        }
+      ],
+      "model_selection": [
+        {
+          "model_label": "Logistic Regression",
+          "selection_score": 0.5063893295284431,
+          "case_bacc": 0.5933780878633361,
+          "district_bacc": 0.5116952461782996,
+          "zone_bacc": 0.4703521279807845,
+          "season_bacc": 0.5508476721112572,
+          "complexity": "linear baseline"
+        },
+        {
+          "model_label": "Random Forest",
+          "selection_score": 0.5761916572314163,
+          "case_bacc": 0.6599534020630327,
+          "district_bacc": 0.5577052966396645,
+          "zone_bacc": 0.5132739782602136,
+          "season_bacc": 0.6694382606088007,
+          "complexity": "regularized bagging"
+        },
+        {
+          "model_label": "Extra Trees",
+          "selection_score": 0.5709663802224831,
+          "case_bacc": 0.6213045443994392,
+          "district_bacc": 0.5753331897021512,
+          "zone_bacc": 0.5141409815146963,
+          "season_bacc": 0.6754738603577458,
+          "complexity": "randomized bagging"
+        },
+        {
+          "model_label": "Hist. Gradient Boosting",
+          "selection_score": 0.5488528501726077,
+          "case_bacc": 0.6575477678823302,
+          "district_bacc": 0.5242847127115238,
+          "zone_bacc": 0.4814069262513456,
+          "season_bacc": 0.6795267501112121,
+          "complexity": "regularized boosting"
+        },
+        {
+          "model_label": "XGBoost",
+          "selection_score": 0.5421679068198454,
+          "case_bacc": 0.6446182289683249,
+          "district_bacc": 0.5143796581296838,
+          "zone_bacc": 0.462536622453699,
+          "season_bacc": 0.6862902197073028,
+          "complexity": "regularized boosting"
+        }
+      ],
+      "audit_checks": [
+        {
+          "order": 1,
+          "check": "Analytical grain",
+          "result": "8,256 rows; 563 cases; 57 varieties",
+          "implication": "Evaluate at the farmer-case level, not the expanded candidate-row level."
+        },
+        {
+          "order": 2,
+          "check": "Duplicate case-variety keys",
+          "result": "0 duplicate rows",
+          "implication": "The integrated table respects the intended case \u00d7 variety grain."
+        },
+        {
+          "order": 3,
+          "check": "Ordinary row-CV case overlap",
+          "result": "100% in every fold",
+          "implication": "The former evaluation was highly leakage-prone and is no longer used for selection."
+        },
+        {
+          "order": 4,
+          "check": "Eligible recommendation cases",
+          "result": "224 of 563 (39.8%)",
+          "implication": "Conditional top-k hit rates require this denominator."
+        },
+        {
+          "order": 5,
+          "check": "Historical rainfall coverage",
+          "result": "77 of 80 districts; 154 of 160 district-season profiles",
+          "implication": "Pre-2008 CHIRPS normals add broad climate context without future-weather leakage."
+        },
+        {
+          "order": 5,
+          "check": "Single-class districts",
+          "result": "11 districts",
+          "implication": "Some district metrics are undefined or unstable."
+        },
+        {
+          "order": 6,
+          "check": "Sparse predictors excluded",
+          "result": "25 of 73 candidate features",
+          "implication": "Reduces missingness-based location fingerprinting and fit instability."
+        },
+        {
+          "order": 7,
+          "check": "Outcome provenance",
+          "result": "Synthetic proxy; no field-trial outcome",
+          "implication": "Results cannot establish causal yield benefit or deployment readiness."
+        }
+      ],
+      "accuracy_comparison": [
+        {
+          "validation": "Case-group CV",
+          "baseline_accuracy": 0.6222141472868217,
+          "new_accuracy": 0.6449854651162791,
+          "delta_accuracy": 0.022771317829457405,
+          "baseline_balanced_accuracy": 0.6285920252117851,
+          "new_balanced_accuracy": 0.6614425989190362,
+          "delta_balanced_accuracy": 0.032850573707251085,
+          "baseline_f1": 0.5778860468263635,
+          "new_f1": 0.6202876020209872,
+          "delta_f1": 0.04240155519462374,
+          "baseline_roc_auc": 0.6753409903223815,
+          "new_roc_auc": 0.7185065841308133,
+          "delta_roc_auc": 0.04316559380843177,
+          "baseline_brier_score": 0.22228596989679997,
+          "new_brier_score": 0.21122121218039125,
+          "delta_brier_score": -0.011064757716408719
+        },
+        {
+          "validation": "Leave-district-out",
+          "baseline_accuracy": 0.5765503875968992,
+          "new_accuracy": 0.5247093023255814,
+          "delta_accuracy": -0.05184108527131781,
+          "baseline_balanced_accuracy": 0.5608313851147055,
+          "new_balanced_accuracy": 0.5576640420383414,
+          "delta_balanced_accuracy": -0.0031673430763641264,
+          "baseline_f1": 0.4749173926103935,
+          "new_f1": 0.5404075895994378,
+          "delta_f1": 0.06549019698904429,
+          "baseline_roc_auc": 0.5670477951786314,
+          "new_roc_auc": 0.5698467998644077,
+          "delta_roc_auc": 0.0027990046857763184,
+          "baseline_brier_score": 0.25438307117642717,
+          "new_brier_score": 0.25206956172298,
+          "delta_brier_score": -0.00231350945344716
+        },
+        {
+          "validation": "Leave-zone-out",
+          "baseline_accuracy": 0.5926598837209303,
+          "new_accuracy": 0.5648013565891473,
+          "delta_accuracy": -0.02785852713178294,
+          "baseline_balanced_accuracy": 0.5406177979805696,
+          "new_balanced_accuracy": 0.5233389487056133,
+          "delta_balanced_accuracy": -0.017278849274956376,
+          "baseline_f1": 0.3648725212464589,
+          "new_f1": 0.373277516134659,
+          "delta_f1": 0.008404994888200068,
+          "baseline_roc_auc": 0.52464239869465,
+          "new_roc_auc": 0.5143788454979512,
+          "delta_roc_auc": -0.010263553196698805,
+          "baseline_brier_score": 0.2551903971280967,
+          "new_brier_score": 0.25750776123355645,
+          "delta_brier_score": 0.0023173641054597405
+        },
+        {
+          "validation": "Hold-out-season",
+          "baseline_accuracy": 0.6328730620155039,
+          "new_accuracy": 0.6922238372093024,
+          "delta_accuracy": 0.0593507751937985,
+          "baseline_balanced_accuracy": 0.64215970945477,
+          "new_balanced_accuracy": 0.6686588044073383,
+          "delta_balanced_accuracy": 0.026499094952568303,
+          "baseline_f1": 0.594623512103785,
+          "new_f1": 0.5878345498783455,
+          "delta_f1": -0.006788962225439454,
+          "baseline_roc_auc": 0.6882754712956596,
+          "new_roc_auc": 0.7080050222107549,
+          "delta_roc_auc": 0.019729550915095317,
+          "baseline_brier_score": 0.2197385978082994,
+          "new_brier_score": 0.21474062495678248,
+          "delta_brier_score": -0.00499797285151693
+        }
+      ],
+      "accuracy_comparison_long": [
+        {
+          "validation": "Case-group CV",
+          "run": "Before CHIRPS",
+          "value": 0.6285920252117851,
+          "accuracy": 0.6222141472868217,
+          "f1": 0.5778860468263635,
+          "roc_auc": 0.6753409903223815
+        },
+        {
+          "validation": "Case-group CV",
+          "run": "After CHIRPS",
+          "value": 0.6614425989190362,
+          "accuracy": 0.6449854651162791,
+          "f1": 0.6202876020209872,
+          "roc_auc": 0.7185065841308133
+        },
+        {
+          "validation": "Leave-district-out",
+          "run": "Before CHIRPS",
+          "value": 0.5608313851147055,
+          "accuracy": 0.5765503875968992,
+          "f1": 0.4749173926103935,
+          "roc_auc": 0.5670477951786314
+        },
+        {
+          "validation": "Leave-district-out",
+          "run": "After CHIRPS",
+          "value": 0.5576640420383414,
+          "accuracy": 0.5247093023255814,
+          "f1": 0.5404075895994378,
+          "roc_auc": 0.5698467998644077
+        },
+        {
+          "validation": "Leave-zone-out",
+          "run": "Before CHIRPS",
+          "value": 0.5406177979805696,
+          "accuracy": 0.5926598837209303,
+          "f1": 0.3648725212464589,
+          "roc_auc": 0.52464239869465
+        },
+        {
+          "validation": "Leave-zone-out",
+          "run": "After CHIRPS",
+          "value": 0.5233389487056133,
+          "accuracy": 0.5648013565891473,
+          "f1": 0.373277516134659,
+          "roc_auc": 0.5143788454979512
+        },
+        {
+          "validation": "Hold-out-season",
+          "run": "Before CHIRPS",
+          "value": 0.64215970945477,
+          "accuracy": 0.6328730620155039,
+          "f1": 0.594623512103785,
+          "roc_auc": 0.6882754712956596
+        },
+        {
+          "validation": "Hold-out-season",
+          "run": "After CHIRPS",
+          "value": 0.6686588044073383,
+          "accuracy": 0.6922238372093024,
+          "f1": 0.5878345498783455,
+          "roc_auc": 0.7080050222107549
+        }
+      ]
+    },
+    "accessIssues": []
+  },
+  "sources": [
+    {
+      "id": "generalization_results",
+      "label": "Leakage-safe generalization summary",
+      "path": "reports/generalization_summary.csv",
+      "query": {
+        "engine": "duckdb",
+        "language": "sql",
+        "sql": "SELECT * FROM read_csv_auto('reports/generalization_summary.csv')",
+        "description": "Metrics generated by the reproducible seedrec pipeline for the selected Random Forest at the frozen threshold.",
+        "executed_at": "2026-08-07T12:00:00+03:00",
+        "tables_used": [
+          "reports/generalization_summary.csv"
+        ],
+        "filters": [
+          "Grouped folds require zero group overlap; row split is retained only as an optimistic diagnostic."
+        ],
+        "metric_definitions": [
+          "Balanced accuracy is the mean of sensitivity and specificity.",
+          "ROC-AUC evaluates probability ranking independently of the classification threshold.",
+          "Brier score is the mean squared probability error; lower is better."
+        ]
+      }
+    },
+    {
+      "id": "model_comparison",
+      "label": "Grouped candidate-model comparison",
+      "path": "reports/generalization_model_comparison.csv",
+      "query": {
+        "engine": "duckdb",
+        "language": "sql",
+        "sql": "SELECT * FROM read_csv_auto('reports/generalization_model_comparison.csv')",
+        "description": "Five candidate classifiers compared under identical case, district, zone, and season grouping.",
+        "executed_at": "2026-08-07T12:00:00+03:00",
+        "tables_used": [
+          "reports/generalization_model_comparison.csv"
+        ],
+        "filters": [
+          "No candidate is selected from row-level cross-validation."
+        ],
+        "metric_definitions": [
+          "Selection score is the mean across validation contexts of the within-context mean of ROC-AUC, balanced accuracy, and F1."
+        ]
+      }
+    },
+    {
+      "id": "data_audit",
+      "label": "Data quality and leakage audit",
+      "path": "reports/data_quality_audit.json",
+      "query": {
+        "engine": "duckdb",
+        "language": "sql",
+        "sql": "SELECT * FROM read_json_auto('reports/data_quality_audit.json')",
+        "description": "Automated audit of grain, duplication, ordinary-CV case overlap, missingness, class coverage, and label provenance.",
+        "executed_at": "2026-08-07T12:00:00+03:00",
+        "tables_used": [
+          "reports/data_quality_audit.json"
+        ]
+      }
+    },
+    {
+      "id": "seen_district_test",
+      "label": "Gulu and Mbale seen-district temporal holdout",
+      "path": "reports/two_seen_district_results.json",
+      "query": {
+        "engine": "duckdb",
+        "language": "sql",
+        "sql": "SELECT * FROM read_json_auto('reports/two_seen_district_results.json')",
+        "description": "A narrow temporal stress test that trains with earlier Gulu and Mbale cases and withholds their 2009_First cases.",
+        "executed_at": "2026-08-07T12:00:00+03:00",
+        "tables_used": [
+          "reports/two_seen_district_results.json"
+        ],
+        "filters": [
+          "Districts: Gulu and Mbale",
+          "Test season: 2009_First",
+          "Earlier cases from both districts remain in training."
+        ],
+        "metric_definitions": [
+          "Eligible cases contain at least one candidate labelled suitable."
+        ]
+      }
+    },
+    {
+      "id": "accuracy_comparison",
+      "label": "Before-and-after grouped validation",
+      "path": "reports/accuracy_improvement_comparison.csv",
+      "query": {
+        "engine": "duckdb",
+        "language": "sql",
+        "sql": "SELECT * FROM read_csv_auto('reports/accuracy_improvement_comparison.csv')",
+        "description": "Baseline versus CHIRPS-enriched Random Forest results under identical grouped validation definitions.",
+        "executed_at": "2026-08-07T12:00:00+03:00",
+        "tables_used": [
+          "reports/accuracy_improvement_comparison.csv"
+        ]
+      }
+    },
+    {
+      "id": "chirps_panel",
+      "label": "Uganda admin-2 CHIRPS monthly rainfall panel",
+      "path": "datasets/uganda_admin2_chirps_monthly_panel_1981_2026.csv",
+      "query": {
+        "engine": "duckdb",
+        "language": "sql",
+        "sql": "SELECT * FROM read_csv_auto('datasets/uganda_admin2_chirps_monthly_panel_1981_2026.csv')",
+        "description": "District-month rainfall panel; only 1981\u20132007 records are used for model features.",
+        "executed_at": "2026-08-07T12:00:00+03:00",
+        "tables_used": [
+          "datasets/uganda_admin2_chirps_monthly_panel_1981_2026.csv"
+        ]
+      }
+    }
+  ]
+}

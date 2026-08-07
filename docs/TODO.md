@@ -42,6 +42,9 @@
 - [x] Save trained model and preprocessing pipeline.
 - [x] Tune hyperparameters on final dataset (RandomizedSearchCV for XGBoost; composite model selection).
 - [x] Assess and conditionally apply probability calibration (Brier-based).
+- [x] Replace row-level model selection with leakage-safe case-grouped tuning and validation.
+- [x] Select the deployed model from case, district, zone, and season evidence rather than a preferred algorithm.
+- [x] Add sparse-feature pruning and remove exact district/season identifiers from predictors.
 
 ## Stage 5: Recommendation Logic
 
@@ -69,9 +72,12 @@
 - [x] Add spatial/temporal validation (leave-zone-out, leave-district-out, hold-out-season).
 - [x] Add ranking metrics at k=3 and k=5 with MRR and graded-relevance nDCG.
 - [x] Add fairness-style ranking splits by resource level and agro-ecological zone.
+- [x] Add an automated data-quality and leakage audit.
+- [x] Add all-model grouped comparison with fold variation and zero-overlap checks.
+- [x] Add eligible-case denominators to top-k ranking metrics.
 - [ ] Decode UNPS agricultural plot/crop/input files into clean farmer-level modelling features.
 - [ ] Conduct stakeholder review.
-- [ ] Document final limitations.
+- [x] Document current technical limitations and claim boundaries.
 
 ## Stage 8: Prototype
 
@@ -88,6 +94,6 @@
 - [x] Prepare code artefacts for pipeline, model, explanations, and demo.
 - [x] Prepare documentation skeleton.
 - [ ] Prepare final evaluation report from real data.
-- [ ] Prepare dissertation result tables and figures.
+- [x] Prepare corrected generalization result tables and figures.
 - [ ] Prepare final presentation slides.
 - [ ] Archive final code, data versions, model files, and reports.

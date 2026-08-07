@@ -9,6 +9,12 @@ from .config import DATA_RAW
 
 ORDERED_LEVELS = {"low": 1, "medium": 2, "high": 3}
 
+# These identifiers are useful for filtering, reporting, and grouped validation but are
+# deliberately excluded from model predictors. Exact district and year-season codes let a
+# row-level split memorize local cases instead of learning portable agro-climatic relationships.
+MODEL_EXCLUDED_IDENTIFIERS = ["case_id", "district", "season", "variety_id", "variety_name"]
+TARGET_COLUMNS = ["suitability_score", "suitability_class", "is_suitable"]
+
 
 def _ordinal_level(series: pd.Series) -> pd.Series:
     return series.map(ORDERED_LEVELS).fillna(2).astype(float)
@@ -151,10 +157,8 @@ def build_modelling_dataset(
 
 def feature_columns() -> list[str]:
     return [
-        "district",
         "agro_ecological_zone",
         "zardi_zone",
-        "season",
         "farm_size_acres",
         "input_access",
         "production_goal",
@@ -170,6 +174,11 @@ def feature_columns() -> list[str]:
         "climate_surface_pressure_kpa",
         "climate_wind_speed_m_s",
         "climate_solar_radiation_mj_m2_day",
+        "historical_rainfall_annual_mean_mm",
+        "historical_rainfall_annual_sd_mm",
+        "historical_rainfall_annual_cv",
+        "historical_first_season_rainfall_mean_mm",
+        "historical_second_season_rainfall_mean_mm",
         "drought_index",
         "season_length_days",
         "soil_type",

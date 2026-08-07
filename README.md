@@ -1,6 +1,6 @@
 # Explainable Seed Variety Recommendation System
 
-This project implements a research-backed prototype for selecting suitable seed varieties for Ugandan smallholder farming. It covers maize, beans, groundnuts, and rice using verified Uganda district/crop data (NARO varieties and licensing, CHIRPS rainfall, iSDA soil, NDVI, NASA POWER climate, UNPS welfare context), with synthetic suitability labels where variety-level trial outcomes are not yet available. The candidate set is the full NARO-licensed catalogue, so each location is ranked against many varieties rather than a token few.
+This project implements a research-backed prototype for selecting suitable seed varieties for Ugandan smallholder farming. It covers maize, beans, groundnuts, and rice using verified Uganda district/crop data (NARO varieties and licensing, leakage-safe 1981–2007 CHIRPS rainfall normals, iSDA soil, NDVI, NASA POWER climate, UNPS welfare context), with synthetic suitability labels where variety-level trial outcomes are not yet available. The candidate set is the full NARO-licensed catalogue, so each location is ranked against many varieties rather than a token few.
 
 ## Research Goal
 
@@ -52,11 +52,15 @@ Running the pipeline creates:
 - `data/processed/modelling_dataset.csv`
 - `models/seedrec_pipeline.joblib`
 - `reports/evaluation_metrics.json` (model comparison, calibration, ranking@{3,5}+MRR, grouped/spatial-temporal validation)
+- `reports/data_quality_audit.json` (grain, missingness, label, coverage, and row-split leakage audit)
+- `reports/generalization_model_comparison.csv` (all candidate models across case, district, zone, and season folds)
+- `reports/generalization_summary.csv` and `reports/generalization_validation.png` (thesis-ready validation comparison)
 - `reports/sample_recommendations.csv`
 - `reports/feature_importance.csv` and `reports/shap_global_summary.png` (global SHAP)
 - `reports/suitability_heatmap.png` (mean suitability by farming zone and farmer resource level)
 - `reports/fairness_resource_level.csv`, `reports/fairness_zone.csv`
 - `reports/explanation_report.md` (layered farmer / extension / SHAP+LIME example)
+- `reports/technical_feedback_report.html` (portable technical correction report)
 
 ## Success Criteria
 

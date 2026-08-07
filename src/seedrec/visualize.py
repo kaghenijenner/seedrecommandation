@@ -21,6 +21,71 @@ ZONE_ORDER = [
 ]
 
 
+def save_generalization_figure(summary: pd.DataFrame, output_path: Path) -> None:
+    """Save thesis-ready validation comparisons for balanced accuracy and ROC AUC."""
+    required = {"validation", "balanced_accuracy", "roc_auc"}
+    missing = required.difference(summary.columns)
+    if missing:
+        raise ValueError(f"Generalization summary is missing columns: {sorted(missing)}")
+
+    labels = summary["validation"].tolist()
+    y = np.arange(len(summary))
+    fig, axes = plt.subplots(1, 2, figsize=(12.8, 6.8), dpi=160, sharey=True)
+    fig.patch.set_facecolor("white")
+    colors = ["#d7b55b", "#4f78a8"]
+    fields = ["balanced_accuracy", "roc_auc"]
+    titles = ["Balanced accuracy", "ROC AUC"]
+
+    for ax, field, title, color in zip(axes, fields, titles, colors):
+        values = summary[field].astype(float).to_numpy()
+        bars = ax.barh(y, values, color=color, edgecolor="#29343a", linewidth=0.8, height=0.62)
+        ax.axvline(0.5, color="#4a5256", linewidth=1.2, linestyle="--")
+        ax.text(0.505, -0.35, "chance reference", color="#4a5256", fontsize=8.5, va="bottom")
+        ax.set_xlim(0, 1)
+        ax.set_title(title, loc="left", fontsize=12, fontweight="bold", color="#263238", pad=12)
+        ax.grid(axis="x", color="#e6e9e7", linewidth=0.8)
+        ax.set_axisbelow(True)
+        ax.tick_params(axis="both", length=0, colors="#4f5954")
+        for bar, value in zip(bars, values):
+            ax.text(min(value + 0.015, 0.95), bar.get_y() + bar.get_height() / 2, f"{value:.3f}", va="center", fontsize=9)
+        for spine in ax.spines.values():
+            spine.set_visible(False)
+
+    axes[0].set_yticks(y, labels)
+    axes[0].invert_yaxis()
+    axes[0].set_ylabel("")
+    fig.suptitle(
+        "Model performance by validation design",
+        x=0.08,
+        y=0.98,
+        ha="left",
+        fontsize=18,
+        fontweight="bold",
+        color="#1f3023",
+    )
+    fig.text(
+        0.08,
+        0.93,
+        "Selected Random Forest at the frozen deployment threshold; higher is better.",
+        ha="left",
+        fontsize=10.5,
+        color="#59645c",
+    )
+    fig.text(
+        0.08,
+        0.025,
+        "Source: reports/generalization_summary.csv  •  Synthetic suitability proxy labels; grouped folds have zero group overlap.",
+        ha="left",
+        fontsize=8.8,
+        color="#69736c",
+    )
+    output_path = Path(output_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.subplots_adjust(left=0.29, right=0.97, top=0.82, bottom=0.13, wspace=0.16)
+    fig.savefig(output_path, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+
+
 def save_suitability_heatmap(summary: pd.DataFrame, output_path: Path) -> None:
     """Save mean suitability by agro-ecological zone and resource level.
 

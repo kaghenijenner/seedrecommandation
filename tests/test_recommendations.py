@@ -3,9 +3,11 @@ from datetime import date
 import pandas as pd
 import pytest
 
-from seedrec.data import build_modelling_dataset, load_raw_data
+from seedrec.audit import data_quality_audit
+from seedrec.data import TARGET_COLUMNS, build_modelling_dataset, feature_columns, load_raw_data
 from seedrec.evaluate import ranking_metrics_at_ks
 from seedrec.model import predict_suitability, train_best_model
+from seedrec.prepare_real_data import _load_historical_chirps_normals_by_district
 from seedrec.recommend import rank_recommendations, recommendation_table_columns
 from seedrec.seasons import current_season_phase, latest_season_code_for_phase
 from seedrec.validation import grouped_cv_metrics
@@ -56,11 +58,41 @@ def test_many_candidates_per_case(full_df):
     assert full_df.groupby("case_id").size().min() > 2
 
 
+def test_model_features_exclude_targets_and_exact_location_time_identifiers():
+    features = feature_columns()
+    assert not set(TARGET_COLUMNS).intersection(features)
+    assert "district" not in features
+    assert "season" not in features
+
+
+def test_historical_chirps_normals_exclude_outcome_years(tmp_path):
+    panel = pd.DataFrame(
+        {
+            "district_name": ["Example", "Example", "Example"],
+            "year": [2006, 2007, 2008],
+            "month": [3, 3, 3],
+            "chirps_rainfall_mm": [10.0, 20.0, 1000.0],
+        }
+    )
+    panel.to_csv(tmp_path / "uganda_admin2_chirps_monthly_panel_1981_2026.csv", index=False)
+    normals = _load_historical_chirps_normals_by_district(tmp_path)
+    assert normals.iloc[0]["historical_rainfall_annual_mean_mm"] == pytest.approx(15.0)
+
+
+def test_audit_detects_row_split_case_leakage_and_clean_grain(full_df):
+    audit = data_quality_audit(full_df)
+    assert audit["grain"]["duplicate_key_rows"] == 0
+    assert audit["leakage"]["mean_case_overlap_in_ordinary_row_cv"] > 0.95
+    assert audit["leakage"]["direct_target_columns_in_features"] == []
+
+
 def test_recommendation_output_has_required_fields(trained):
     result, sdf = trained
     recs = rank_recommendations(result.pipeline, sdf, str(sdf.iloc[0]["case_id"]), top_k=3)
-    assert len(recs) == 3
-    assert recs["rank"].tolist() == [1, 2, 3]
+    # ``top_k`` is an upper bound: candidates with a non-positive adjusted score are
+    # deliberately omitted rather than presented as recommendations.
+    assert 0 < len(recs) <= 3
+    assert recs["rank"].tolist() == list(range(1, len(recs) + 1))
     assert "variety_id" in recs.columns
     assert recs["explanation"].str.len().min() > 20
     assert recs["model_probability"].between(0, 1).all()
@@ -86,6 +118,9 @@ def test_grouped_validation_runs(small_df):
     out = grouped_cv_metrics(small_df, "district", model_name="xgboost")
     assert out["group_col"] == "district"
     assert ("accuracy" in out) or ("note" in out)
+    if "accuracy" in out:
+        assert out["group_overlap"] == 0
+        assert {"precision", "recall", "brier_score", "ranking"}.issubset(out)
 
 
 def test_current_season_phase_defaults_to_first_season_in_june():
@@ -108,6 +143,18 @@ def test_recommendations_drop_zero_scores(monkeypatch, full_df):
     assert not recs.empty
     assert (recs["recommendation_score"] > 0).all()
     assert recs.iloc[0]["recommendation_score"] == pytest.approx(0.2)
+
+
+def test_recommendation_ties_do_not_use_ground_truth(monkeypatch, full_df):
+    case_id = str(full_df.iloc[0]["case_id"])
+
+    def tied_predictions(pipe, rows):
+        return pd.Series([0.5] * len(rows), index=rows.index)
+
+    monkeypatch.setattr("seedrec.recommend.predict_suitability", tied_predictions)
+    case = full_df[full_df["case_id"].eq(case_id)]
+    recs = rank_recommendations(object(), full_df, case_id, top_k=len(case))
+    assert recs["variety_name"].tolist() == sorted(case["variety_name"].tolist())
 
 
 def test_recommendation_table_columns_are_simple_by_default():

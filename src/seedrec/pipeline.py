@@ -7,14 +7,15 @@ os.environ.setdefault("MPLCONFIGDIR", "/tmp/matplotlib-seedrec")
 
 import pandas as pd
 
+from .audit import data_quality_audit
 from .config import DATA_PROCESSED, MODELS_DIR, REPORTS_DIR
 from .data import build_modelling_dataset, load_raw_data
 from .evaluate import fairness_summary, group_summary, ranking_metrics_at_ks
 from .explain import lime_explanation, save_shap_summary_figure, shap_summary, technical_explanation
 from .model import save_model, train_best_model
 from .recommend import rank_recommendations
-from .validation import all_grouped_metrics
-from .visualize import save_suitability_heatmap
+from .validation import all_grouped_metrics, row_cv_metrics
+from .visualize import save_generalization_figure, save_suitability_heatmap
 
 
 def _write_explanation_report(path, sample, technical, lime_items) -> None:
@@ -69,6 +70,9 @@ def main() -> None:
     varieties, locations, farmers, availability = load_raw_data()
     modelling_df = build_modelling_dataset(varieties, locations, farmers, availability)
     modelling_df.to_csv(DATA_PROCESSED / "modelling_dataset.csv", index=False)
+    audit = data_quality_audit(modelling_df)
+    with open(REPORTS_DIR / "data_quality_audit.json", "w", encoding="utf-8") as fh:
+        json.dump(audit, fh, indent=2)
 
     result = train_best_model(modelling_df)
     save_model(result)
@@ -85,8 +89,81 @@ def main() -> None:
     recommendations_ctx = recommendations.merge(case_meta, on="case_id", how="left")
 
     metrics = result.metrics
-    metrics["ranking_random_split"] = ranking_metrics_at_ks(recommendations, ks=(3, 5))
-    metrics["validation_grouped"] = all_grouped_metrics(modelling_df, model_name="xgboost")
+    metrics["ranking_training_fit"] = ranking_metrics_at_ks(recommendations, ks=(3, 5))
+    selected_params = metrics["xgboost_best_params"] if result.model_name == "xgboost" else None
+    metrics["validation_grouped"] = all_grouped_metrics(
+        modelling_df,
+        model_name=result.model_name,
+        model_params=selected_params,
+        decision_threshold=metrics["decision_threshold"],
+    )
+    metrics["validation_row_split_optimistic"] = row_cv_metrics(
+        modelling_df,
+        model_name=result.model_name,
+        model_params=selected_params,
+        decision_threshold=metrics["decision_threshold"],
+    )
+    case_context = metrics["generalization_model_comparison"][result.model_name]["case_group_cv"]
+    case_threshold = case_context["threshold_tuned_metrics"]
+    generalization_rows = [
+        {
+            "validation": "Row split (optimistic)",
+            "accuracy": metrics["validation_row_split_optimistic"]["accuracy"],
+            "balanced_accuracy": metrics["validation_row_split_optimistic"]["balanced_accuracy"],
+            "f1": metrics["validation_row_split_optimistic"]["f1"],
+            "roc_auc": metrics["validation_row_split_optimistic"]["roc_auc"],
+            "brier_score": metrics["validation_row_split_optimistic"]["brier_score"],
+            "group_overlap": metrics["validation_row_split_optimistic"]["mean_case_overlap"],
+        },
+        {
+            "validation": "Case-group CV",
+            "accuracy": case_threshold["accuracy"],
+            "balanced_accuracy": case_threshold["balanced_accuracy"],
+            "f1": case_threshold["f1"],
+            "roc_auc": case_context["roc_auc"],
+            "brier_score": case_context["brier_score"],
+            "group_overlap": case_context["group_overlap"],
+        },
+    ]
+    for key, label in (
+        ("leave_district_out", "Leave-district-out"),
+        ("leave_zone_out", "Leave-zone-out"),
+        ("hold_out_season", "Hold-out-season"),
+    ):
+        values = metrics["validation_grouped"][key]
+        generalization_rows.append(
+            {
+                "validation": label,
+                "accuracy": values["accuracy"],
+                "balanced_accuracy": values["balanced_accuracy"],
+                "f1": values["f1"],
+                "roc_auc": values["roc_auc"],
+                "brier_score": values["brier_score"],
+                "group_overlap": values["group_overlap"],
+            }
+        )
+    generalization_summary = pd.DataFrame(generalization_rows)
+    generalization_summary.to_csv(REPORTS_DIR / "generalization_summary.csv", index=False)
+    save_generalization_figure(generalization_summary, REPORTS_DIR / "generalization_validation.png")
+    comparison_rows = []
+    for model_name, contexts in metrics["generalization_model_comparison"].items():
+        for validation, values in contexts.items():
+            comparison_rows.append(
+                {
+                    "model": model_name,
+                    "validation": validation,
+                    "accuracy": values["accuracy"],
+                    "balanced_accuracy": values["balanced_accuracy"],
+                    "f1": values["f1"],
+                    "roc_auc": values["roc_auc"],
+                    "brier_score": values["brier_score"],
+                    "folds": values["folds"],
+                    "groups": values["groups"],
+                    "group_overlap": values["group_overlap"],
+                    "model_selection_score": metrics["generalization_selection_scores"][model_name],
+                }
+            )
+    pd.DataFrame(comparison_rows).to_csv(REPORTS_DIR / "generalization_model_comparison.csv", index=False)
     with open(REPORTS_DIR / "evaluation_metrics.json", "w", encoding="utf-8") as fh:
         json.dump(metrics, fh, indent=2)
 
@@ -111,7 +188,7 @@ def main() -> None:
     print("Pipeline complete")
     print(f"Selected model: {result.model_name}")
     print(f"Calibration applied: {metrics['calibration'].get('applied')}")
-    print(f"Ranking (random split): {metrics['ranking_random_split']}")
+    print(f"Ranking (training fit; optimistic): {metrics['ranking_training_fit']}")
     print(f"Leave-zone-out: {metrics['validation_grouped']['leave_zone_out']}")
     print(f"Processed data: {DATA_PROCESSED / 'modelling_dataset.csv'}")
     print(f"Reports: {REPORTS_DIR}")
